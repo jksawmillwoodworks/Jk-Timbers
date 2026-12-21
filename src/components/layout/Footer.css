@@ -1,0 +1,167 @@
+.footer {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-primary-dark);
+  padding: var(--space-2xl) 0 0;
+}
+
+.footer::before,
+.footer::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid rgba(157, 231, 197, 0.12);
+  border-radius: 50%;
+}
+
+.footer::before {
+  width: 360px;
+  height: 460px;
+  left: -250px;
+  bottom: -250px;
+}
+
+.footer::after {
+  width: 380px;
+  height: 500px;
+  right: -270px;
+  top: -250px;
+}
+
+.footer > .container {
+  position: relative;
+  z-index: 1;
+  padding-top: 0;
+}
+
+.footer__top {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) 2fr;
+  gap: clamp(var(--space-xl), 8vw, var(--space-2xl));
+  padding-bottom: var(--space-2xl);
+}
+
+.footer__logo {
+  display: inline-flex;
+  transition: color var(--transition-base);
+}
+
+.footer__logo:hover {
+  color: var(--color-mint);
+}
+
+.footer__logo img {
+  display: block;
+  width: 116px;
+  height: 116px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.footer__blurb {
+  margin-top: var(--space-sm);
+  color: var(--color-text-light-muted);
+  font-size: var(--fs-sm);
+  max-width: 40ch;
+}
+
+.footer__social {
+  display: flex;
+  gap: var(--space-xs);
+  margin-top: var(--space-md);
+}
+
+.footer__social-link {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(157, 231, 197, 0.16);
+  color: var(--color-text-light);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition-fast);
+}
+
+.footer__social-link:hover {
+  background: var(--color-teal);
+}
+
+.footer__columns {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-md);
+}
+
+.footer__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.footer__column a {
+  color: var(--color-text-light-muted);
+  font-size: var(--fs-sm);
+  transition: color var(--transition-base);
+}
+
+.footer__column-heading {
+  color: var(--color-text-light);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  margin-bottom: 0.15rem;
+}
+
+.footer__column a:hover,
+.footer__column a:focus-visible {
+  color: var(--color-mint);
+}
+
+.footer__bottom {
+  border-top: 1px solid rgba(216, 227, 220, 0.25);
+  padding: var(--space-md) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  color: var(--color-text-light-muted);
+  font-size: var(--fs-xs);
+}
+
+.footer__legal {
+  display: flex;
+  gap: var(--space-md);
+}
+
+.footer__legal a {
+  transition: color var(--transition-base);
+}
+
+.footer__legal a:hover,
+.footer__legal a:focus-visible {
+  color: var(--color-mint);
+}
+
+@media (max-width: 900px) {
+  .footer__top {
+    grid-template-columns: 1fr;
+  }
+
+  .footer__columns {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .footer__columns {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-sm);
+  }
+
+  .footer__bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

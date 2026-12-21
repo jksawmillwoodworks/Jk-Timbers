@@ -1,0 +1,30 @@
+.cart-row td {
+  padding: var(--space-sm) 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.cart-row__image img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-tint);
+  padding: 0.7rem;
+}
+
+.cart-row__name,
+.cart-row__total {
+  font-weight: 600;
+}
+
+.cart-row__remove {
+  background: none;
+  border: none;
+  color: var(--color-text);
+  display: inline-flex;
+}
+
+.cart-row__remove:hover {
+  color: var(--color-danger);
+}

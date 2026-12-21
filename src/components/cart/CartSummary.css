@@ -1,0 +1,64 @@
+.cart-summary {
+  min-width: 240px;
+  padding: var(--space-lg);
+}
+
+.cart-summary__heading {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: var(--space-xs);
+}
+
+.cart-summary__rows {
+  margin: var(--space-sm) 0;
+}
+
+.cart-summary__row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.4rem 0;
+  font-size: var(--fs-md);
+}
+
+.cart-summary__row dd {
+  text-align: right;
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+}
+
+.cart-summary__row dt {
+  color: var(--color-text-muted);
+}
+
+.cart-summary__row--total dt,
+.cart-summary__row--total dd {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.cart-summary__row--discount dd {
+  color: var(--color-teal);
+  font-weight: 600;
+}
+
+.cart-summary__checkout {
+  width: 100%;
+  margin-top: var(--space-sm);
+  gap: 0.45rem;
+}
+
+.cart-summary__checkout.btn svg { margin: 0; }
+
+.cart-summary__benefits {
+  display: grid;
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+
+.cart-summary__benefits > div { display: flex; align-items: center; gap: var(--space-sm); }
+.cart-summary__benefits > div > svg { flex: 0 0 auto; padding: 0.65rem; width: 44px; height: 44px; border-radius: 50%; background: var(--color-teal-light); color: var(--color-primary-dark); }
+.cart-summary__benefits span { display: grid; gap: 0.1rem; }
+.cart-summary__benefits small { color: var(--color-text-muted); font-size: var(--fs-xs); }

@@ -1,0 +1,291 @@
+.header {
+  background: var(--color-primary);
+  padding: var(--space-md) 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xl);
+}
+
+.header__logo {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: transform var(--transition-base);
+}
+
+.header__logo:hover {
+  transform: translateY(-1px);
+}
+
+.header__logo img {
+  display: block;
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.header__nav ul {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.header__mobile-auth {
+  display: none;
+}
+
+.header__menu-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-light);
+}
+
+.header__link {
+  position: relative;
+  color: var(--color-text-light-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  padding: 6px 2px;
+  display: inline-block;
+  transition: color var(--transition-base), transform var(--transition-base);
+}
+
+/* Animated underline that wipes in from the left on hover / active */
+.header__link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform var(--transition-base);
+}
+
+.header__link:hover,
+.header__link:focus-visible {
+  color: var(--color-accent);
+  transform: translateY(-2px);
+}
+
+.header__link:hover::after,
+.header__link:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.header__link--active {
+  color: var(--color-accent);
+}
+
+.header__link--active::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  flex-shrink: 0;
+}
+
+.header__icon-link {
+  color: var(--color-text-light);
+  display: inline-flex;
+  padding: 6px;
+  border-radius: var(--radius-pill);
+  transition: color var(--transition-base), background-color var(--transition-base),
+    transform var(--transition-base);
+}
+
+.header__icon-link:hover,
+.header__icon-link:focus-visible {
+  color: var(--color-accent);
+  background-color: rgba(255, 255, 255, 0.08);
+  transform: translateY(-2px) scale(1.06);
+}
+
+.header__user {
+  gap: 0.4rem;
+  padding-inline: 8px;
+}
+
+.header__user-name {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.header__login {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--color-text-light-muted);
+  color: var(--color-text-light);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  transition: color var(--transition-base), border-color var(--transition-base),
+    background-color var(--transition-base), transform var(--transition-base);
+}
+
+.header__login:hover,
+.header__login:focus-visible {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  background-color: rgba(255, 255, 255, 0.06);
+  transform: translateY(-2px);
+}
+
+.header__cart {
+  position: relative;
+}
+
+.header__cart-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-primary-dark);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .header__inner {
+    flex-wrap: wrap;
+    gap: var(--space-md);
+  }
+
+  .header__nav {
+    order: 3;
+    width: 100%;
+  }
+
+  .header__nav ul {
+    justify-content: center;
+    gap: var(--space-md);
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .header {
+    padding: 0.7rem 0;
+  }
+
+  .header__inner {
+    flex-wrap: nowrap;
+    gap: var(--space-sm);
+  }
+
+  .header__logo {
+    margin-right: auto;
+  }
+
+  .header__logo img {
+    width: 54px;
+    height: 54px;
+  }
+
+  .header__menu-toggle {
+    display: inline-flex;
+    order: 3;
+  }
+
+  .header__nav {
+    position: absolute;
+    top: 100%;
+    right: 1rem;
+    left: auto;
+    width: min(260px, calc(100vw - 2rem));
+    display: none;
+    padding: 0.5rem 1rem 1rem;
+    background: var(--color-primary-dark);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    box-shadow: var(--shadow-md);
+  }
+
+  .header__nav--open {
+    display: block;
+  }
+
+  .header__nav ul {
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  .header__link {
+    display: block;
+    padding: 0.7rem 0.5rem;
+    font-size: var(--fs-sm);
+  }
+
+  .header__mobile-auth {
+    display: block;
+    margin-top: 0.35rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .header__mobile-auth-link {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.7rem 0.5rem;
+    color: var(--color-accent);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+  }
+
+  .header__actions {
+    gap: 0.2rem;
+  }
+
+  .header__user-name {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header__link,
+  .header__icon-link,
+  .header__logo,
+  .header__login {
+    transition: color var(--transition-fast);
+  }
+
+  .header__link:hover,
+  .header__icon-link:hover,
+  .header__logo:hover,
+  .header__login:hover {
+    transform: none;
+  }
+}

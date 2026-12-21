@@ -1,0 +1,72 @@
+.showcase {
+  position: relative;
+  height: 290px;
+}
+
+.showcase__split {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+/* The band splits exactly across the armchair's vertical centre:
+   the top half of the chair sits on #EFF2F1, the bottom half on white,
+   flowing straight into the white newsletter + footer. Heights are tuned
+   to the armchair.png content box (visible chair centre ≈ 41% up from the
+   image bottom at the chosen width). */
+.showcase__top {
+  height: 163px;
+  background: var(--color-bg-tint);
+}
+
+.showcase__bottom {
+  height: 127px;
+  background: var(--color-bg);
+}
+
+.showcase__image {
+  position: absolute;
+  right: var(--space-xl);
+  bottom: 0;
+  width: 340px;
+  filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.18));
+  z-index: 1;
+}
+
+@media (max-width: 900px) {
+  .showcase {
+    height: 250px;
+  }
+
+  .showcase__top {
+    height: 140px;
+  }
+
+  .showcase__bottom {
+    height: 110px;
+  }
+
+  .showcase__image {
+    right: var(--space-lg);
+    width: 290px;
+  }
+}
+
+@media (max-width: 768px) {
+  .showcase {
+    height: 175px;
+  }
+
+  .showcase__top {
+    height: 100px;
+  }
+
+  .showcase__bottom {
+    height: 75px;
+  }
+
+  .showcase__image {
+    width: 200px;
+    right: var(--space-sm);
+  }
+}
