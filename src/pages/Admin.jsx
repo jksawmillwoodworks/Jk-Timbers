@@ -77,7 +77,27 @@ function Admin() {
         body: JSON.stringify({ orderId, ...changes }),
       });
       setOrders((current) => current.map((item) => item.id === orderId ? order : item));
-      setNotice(`Order ${order.number} updated.`);
+      setNotice(order.sheetSyncStatus === 'synced'
+        ? `Order ${order.number} updated and synced to Google Sheets.`
+        : `Order ${order.number} was updated in Firebase; Google Sheets sync is pending.`);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSavingId('');
+    }
+  }
+
+  async function retrySheetSync(orderId) {
+    setSavingId(orderId);
+    setError('');
+    setNotice('');
+    try {
+      const { order } = await apiRequest('/api/admin/orders', {
+        method: 'PATCH',
+        body: JSON.stringify({ orderId, retrySheetSync: true }),
+      });
+      setOrders((current) => current.map((item) => item.id === orderId ? order : item));
+      setNotice(`Order ${order.number} synced to Google Sheets.`);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -188,6 +208,21 @@ function Admin() {
                     </p>
                     {order.transactionId && (
                       <p>UPI reference: <strong>{order.transactionId}</strong></p>
+                    )}
+                    <p>
+                      Spreadsheet sync: <strong>
+                        {order.sheetSyncStatus === 'synced' ? 'Synced' : 'Pending'}
+                      </strong>
+                    </p>
+                    {order.sheetSyncStatus !== 'synced' && (
+                      <Button
+                        type="button"
+                        variant="outline-dark"
+                        disabled={savingId === order.id}
+                        onClick={() => retrySheetSync(order.id)}
+                      >
+                        {savingId === order.id ? 'Syncing…' : 'Retry Sheets sync'}
+                      </Button>
                     )}
                     <div className="admin-order__controls">
                       <label>

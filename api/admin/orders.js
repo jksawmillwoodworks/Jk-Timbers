@@ -1,4 +1,5 @@
 import { getDatabase, requireUser, sendError } from '../../server/firebaseAdmin.js';
+import { syncAndTrackOrder } from '../../server/googleSheets.js';
 
 const ORDER_STATUSES = ['Processing', 'Packed', 'Shipped', 'Delivered', 'Cancelled'];
 const PAYMENT_STATUSES = ['Pending verification', 'Paid', 'Cash on delivery', 'Rejected'];
@@ -18,9 +19,29 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'PATCH') {
-      const { orderId, status, paymentStatus } = req.body || {};
-      if (typeof orderId !== 'string'
-        || (status !== undefined && !ORDER_STATUSES.includes(status))
+      const { orderId, status, paymentStatus, retrySheetSync } = req.body || {};
+      if (typeof orderId !== 'string') {
+        return res.status(400).json({ error: 'The order update is invalid.' });
+      }
+
+      const document = db.collection('orders').doc(orderId);
+      const snapshot = await document.get();
+      if (!snapshot.exists) return res.status(404).json({ error: 'Order not found.' });
+
+      if (retrySheetSync === true) {
+        if (status !== undefined || paymentStatus !== undefined) {
+          return res.status(400).json({ error: 'Retry Sheets sync separately from order updates.' });
+        }
+        const result = await syncAndTrackOrder(document, snapshot.data());
+        if (!result.synced) {
+          return res.status(502).json({
+            error: 'The order remains saved in Firebase, but Google Sheets sync is still pending.',
+          });
+        }
+        return res.status(200).json({ order: result.order });
+      }
+
+      if ((status !== undefined && !ORDER_STATUSES.includes(status))
         || (paymentStatus !== undefined && !PAYMENT_STATUSES.includes(paymentStatus))) {
         return res.status(400).json({ error: 'The order update is invalid.' });
       }
@@ -28,16 +49,13 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Choose an order status or payment status to update.' });
       }
 
-      const document = db.collection('orders').doc(orderId);
-      const snapshot = await document.get();
-      if (!snapshot.exists) return res.status(404).json({ error: 'Order not found.' });
       const changes = {};
       if (status !== undefined) changes.status = status;
       if (paymentStatus !== undefined) changes.paymentStatus = paymentStatus;
       await document.update(changes);
-      return res.status(200).json({
-        order: { id: snapshot.id, ...snapshot.data(), ...changes },
-      });
+      const updatedOrder = { id: snapshot.id, ...snapshot.data(), ...changes };
+      const { order } = await syncAndTrackOrder(document, updatedOrder);
+      return res.status(200).json({ order });
     }
 
     res.setHeader('Allow', 'GET, PATCH');

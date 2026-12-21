@@ -64,7 +64,13 @@ Vercel plan limits and permitted usage can change. Check the current plan terms 
 - UPI checkout creates a new order number and transaction reference, stores the order in Firestore, and displays a QR for `kuzhalisitharth@okaxis`. The payee address is configured in `api/orders.js`.
 - The QR only creates a UPI payment request. It does **not** prove money was received. UPI payments remain **Pending verification** until the admin checks the bank/UPI account and marks them paid in `/admin`. Cash on Delivery is also available.
 - The protected `/admin` page requires a Firebase custom claim set by `npm run set-admin`. It can update product prices and order/payment statuses.
-- Google Sheets and Apps Script are not connected in this phase. Firestore is the current shared data store; add Sheets later through a server-side integration, never by exposing credentials in the browser.
+- Orders are saved to Firestore first and then synced to the `Orders` tab in Google Sheets through a server-side Apps Script web app. If Sheets is unavailable or not configured, checkout still confirms the Firebase order and marks its sheet sync as pending. Admins can retry pending syncs from `/admin`. Admin order/payment status changes are also synced to the row.
+- To connect the spreadsheet:
+  1. Open the target spreadsheet, go to **Extensions → Apps Script**, and paste [`scripts/google-sheets/Code.gs`](./scripts/google-sheets/Code.gs) into the script editor.
+  2. In Apps Script **Project Settings → Script Properties**, add `WEBHOOK_SECRET` with a long random value. Use the same value for `GOOGLE_SHEETS_WEBHOOK_SECRET` in Vercel; do not put it in a `VITE_` variable or commit it.
+  3. Deploy the script as a **Web app**, execute as yourself, and set access to **Anyone** so the Vercel server can reach it. The script checks the shared secret before writing. Copy the deployed URL ending in `/exec`.
+  4. Set `GOOGLE_SHEETS_WEB_APP_URL` and `GOOGLE_SHEETS_WEBHOOK_SECRET` in Vercel's server environment variables, then redeploy. Add the same variables to `.env.local` only if you need local API testing with `vercel dev`.
+  5. The script uses the existing `Orders` tab and expected headers: `index`, `Order ID`, `Order Number`, `Order Date`, `Customer Name`, `Customer Email`, `Delivery Address`, `Items`, `Subtotal`, `Discount`, `Total`, `Payment Method`, `UPI Reference`, `Payment Status`, and `Order Status`. It creates these headers if the tab is empty and rejects mismatched headers. Each Firestore order ID is used to update an existing row on retries, avoiding duplicate rows.
 - No email receipt or automatic payment verification service is configured.
 
 ## Storefront routes

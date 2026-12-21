@@ -73,6 +73,11 @@ function Checkout() {
           Your order <strong>{placedOrder.number}</strong> has been saved. Track its delivery and
           payment status any time from your account.
         </p>
+        {placedOrder.sheetSyncStatus !== 'synced' && (
+          <p role="status">
+            Your order is saved, but its spreadsheet sync is pending. Our store team can retry it from the admin page.
+          </p>
+        )}
 
         <section className="checkout-confirmation__card">
           <div className="checkout-confirmation__product">

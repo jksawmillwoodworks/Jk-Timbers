@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { getDatabase, requireUser, sendError } from '../server/firebaseAdmin.js';
+import { syncAndTrackOrder } from '../server/googleSheets.js';
 
 const COUPONS = { JKWOOD10: 0.1, WELCOME5: 0.05 };
 const ORDER_STATUSES = ['Processing', 'Packed', 'Shipped', 'Delivered', 'Cancelled'];
@@ -114,7 +115,7 @@ export default async function handler(req, res) {
 
       const document = db.collection('orders').doc();
       await document.set(order);
-      const savedOrder = { id: document.id, ...order };
+      const { order: savedOrder } = await syncAndTrackOrder(document, order);
       return res.status(201).json({ order: savedOrder, paymentUri });
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
@@ -147,7 +148,8 @@ export default async function handler(req, res) {
       }
 
       await document.update({ status });
-      return res.status(200).json({ order: { id: snapshot.id, ...order, status } });
+      const { order: updatedOrder } = await syncAndTrackOrder(document, { ...order, status });
+      return res.status(200).json({ order: updatedOrder });
     } catch (error) {
       return sendError(res, error);
     }
