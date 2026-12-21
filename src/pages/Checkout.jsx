@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Check, ClipboardList, ShoppingCart, Truck, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, ClipboardList, Download, ShoppingCart, Truck, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import HeroBanner from '../components/common/HeroBanner';
 import FormInput from '../components/common/FormInput';
@@ -15,7 +15,7 @@ import './Checkout.css';
 function Checkout() {
   const { items, increase, decrease, remove, subtotal, discount, total, coupon, clear } = useCart();
   const { user, isFirebaseConfigured } = useAuth();
-  const { placeOrder } = useOrders();
+  const { placeOrder, submitUpiTransactionId } = useOrders();
 
   const [form, setForm] = useState({
     email: user?.email || '',
@@ -26,8 +26,14 @@ function Checkout() {
   });
   const [payment, setPayment] = useState('upi');
   const [placedOrder, setPlacedOrder] = useState(null);
+  const [upiTransactionId, setUpiTransactionId] = useState('');
+  const [invoiceDownloaded, setInvoiceDownloaded] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [paymentSubmitError, setPaymentSubmitError] = useState('');
+  const [invoiceError, setInvoiceError] = useState('');
+  const [isDownloadingInvoice, setIsDownloadingInvoice] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
 
   const set = (field) => (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
 
@@ -52,6 +58,38 @@ function Checkout() {
     }
   }
 
+  async function handlePaymentReferenceSubmit(e) {
+    e.preventDefault();
+    setPaymentSubmitError('');
+    setIsSubmittingPayment(true);
+    try {
+      const updatedOrder = await submitUpiTransactionId(
+        placedOrder.id,
+        upiTransactionId.trim()
+      );
+      setPlacedOrder(updatedOrder);
+      setUpiTransactionId(updatedOrder.upiTransactionId || '');
+    } catch (error) {
+      setPaymentSubmitError(error.message);
+    } finally {
+      setIsSubmittingPayment(false);
+    }
+  }
+
+  async function handleDownloadInvoice() {
+    setInvoiceError('');
+    setIsDownloadingInvoice(true);
+    try {
+      const { downloadOrderInvoice } = await import('../utils/invoice');
+      downloadOrderInvoice(placedOrder);
+      setInvoiceDownloaded(true);
+    } catch (error) {
+      setInvoiceError(error.message);
+    } finally {
+      setIsDownloadingInvoice(false);
+    }
+  }
+
   function formatOrderDate(value) {
     return new Date(value).toLocaleDateString(undefined, {
       day: 'numeric',
@@ -61,6 +99,36 @@ function Checkout() {
   }
 
   function renderOrderConfirmation() {
+    const hasSubmittedTransactionId = Boolean(placedOrder.upiTransactionId);
+    const invoiceAvailable = placedOrder.paymentMethod === 'cod'
+      || hasSubmittedTransactionId
+      || placedOrder.paymentStatus === 'Paid';
+
+    if (invoiceDownloaded) {
+      return (
+        <div className="checkout-confirmation checkout-confirmation--complete" data-reveal>
+          <div className="checkout-confirmation__mark"><Check size={48} strokeWidth={2.5} /></div>
+          <h2>Order completed</h2>
+          <p className="checkout-confirmation__intro">
+            Invoice downloaded for order <strong>{placedOrder.number}</strong>.
+          </p>
+          <p role="status">
+            {placedOrder.paymentMethod === 'upi'
+              ? 'Your UPI transaction ID was submitted. Payment is pending manual verification by the store.'
+              : 'Your order is recorded. Cash payment is due when it is delivered.'}
+          </p>
+          <div className="checkout-confirmation__actions">
+            <Button as={Link} to="/account/orders" variant="primary-solid">
+              <ClipboardList size={17} /> View my orders
+            </Button>
+            <Button as={Link} to="/shop" variant="outline-dark">
+              Continue Shopping <ArrowRight size={17} />
+            </Button>
+          </div>
+        </div>
+      );
+    }
+
     const featuredItem = placedOrder.items[0];
     const statusIndex = ['Processing', 'Packed', 'Shipped', 'Delivered'].indexOf(placedOrder.status);
     const progress = ['Order placed', 'Processing', 'Shipped', 'Delivered'];
@@ -68,10 +136,9 @@ function Checkout() {
     return (
       <div className="checkout-confirmation" data-reveal>
         <div className="checkout-confirmation__mark"><Check size={48} strokeWidth={2.5} /></div>
-        <h2>Thank you for your order!</h2>
+        <h2>Order placed successfully</h2>
         <p className="checkout-confirmation__intro">
-          Your order <strong>{placedOrder.number}</strong> has been saved. Track its delivery and
-          payment status any time from your account.
+          Order <strong>{placedOrder.number}</strong> is saved. Complete the payment step below to download your invoice.
         </p>
         {placedOrder.sheetSyncStatus !== 'synced' && (
           <p role="status">
@@ -94,7 +161,11 @@ function Checkout() {
               <Truck size={21} />
               <span>
                 <strong>{placedOrder.paymentStatus}</strong>
-                <small>{placedOrder.paymentMethod === 'upi' ? 'Payment is checked manually by our team.' : 'Pay in cash when your order arrives.'}</small>
+                <small>
+                  {placedOrder.paymentMethod === 'upi'
+                    ? 'A transaction ID is not proof of payment; the store will verify it.'
+                    : 'Cash payment is due when your order is delivered.'}
+                </small>
               </span>
             </div>
             <ol>
@@ -106,21 +177,67 @@ function Checkout() {
               ))}
             </ol>
           </div>
-          {placedOrder.paymentUri && (
+          {placedOrder.paymentUri && !hasSubmittedTransactionId && (
             <div className="checkout-payment-qr">
               <h3>Scan to pay by UPI</h3>
               <QRCodeSVG value={placedOrder.paymentUri} size={220} level="M" />
               <p>Pay {formatCurrency(placedOrder.total)} to {placedOrder.payeeUpiId}.</p>
-              <p>Transaction reference: <strong>{placedOrder.transactionId}</strong></p>
-              <small>Keep this reference with your UPI payment. Payment stays pending until an admin verifies it.</small>
+              <p>Order payment reference: <strong>{placedOrder.transactionId}</strong></p>
+              <small>This is the order reference, not the transaction ID from your UPI app.</small>
+              <form className="checkout-payment-submit" onSubmit={handlePaymentReferenceSubmit}>
+                <label htmlFor="checkout-upi-transaction-id">UPI transaction ID / UTR</label>
+                <input
+                  id="checkout-upi-transaction-id"
+                  value={upiTransactionId}
+                  onChange={(event) => setUpiTransactionId(event.target.value)}
+                  minLength={6}
+                  maxLength={100}
+                  autoComplete="off"
+                  required
+                />
+                <small>After paying, copy the transaction ID from the successful payment receipt in your UPI app.</small>
+                <Button type="submit" variant="dark" disabled={isSubmittingPayment}>
+                  {isSubmittingPayment ? 'Submitting…' : 'Submit payment details'}
+                </Button>
+                {paymentSubmitError && <p className="checkout-form__error" role="alert">{paymentSubmitError}</p>}
+              </form>
+            </div>
+          )}
+          {hasSubmittedTransactionId && (
+            <div className="checkout-payment-qr">
+              <h3>Payment details submitted</h3>
+              <p>UPI transaction ID / UTR: <strong>{placedOrder.upiTransactionId}</strong></p>
+              <small>Payment is still pending until our store verifies the transaction.</small>
+            </div>
+          )}
+          {placedOrder.paymentMethod === 'cod' && (
+            <div className="checkout-payment-qr">
+              <h3>Cash on Delivery</h3>
+              <p>Payment of {formatCurrency(placedOrder.total)} is due when your order is delivered.</p>
             </div>
           )}
         </section>
 
         <div className="checkout-confirmation__actions">
+          {invoiceAvailable && (
+            <Button
+              type="button"
+              variant="dark"
+              onClick={handleDownloadInvoice}
+              disabled={isDownloadingInvoice}
+            >
+              <Download size={17} /> {isDownloadingInvoice ? 'Preparing invoice…' : 'Download invoice PDF'}
+            </Button>
+          )}
           <Button as={Link} to="/account/orders" variant="primary-solid"><ClipboardList size={17} /> View my orders</Button>
           <Button as={Link} to="/shop" variant="outline-dark"><ShoppingCart size={17} /> Continue Shopping <ArrowRight size={17} /></Button>
         </div>
+        {!invoiceAvailable && (
+          <p className="checkout-confirmation__thanks">
+            Submit the transaction ID from your UPI payment receipt to unlock your invoice.
+          </p>
+        )}
+        {invoiceError && <p className="checkout-form__error" role="alert">{invoiceError}</p>}
         <p className="checkout-confirmation__thanks">We appreciate your support! <span aria-hidden="true">♥</span></p>
       </div>
     );

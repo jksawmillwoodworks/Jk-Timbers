@@ -207,7 +207,13 @@ function Admin() {
                       {order.items.map((item) => `${item.name} × ${item.quantity}`).join(', ')}
                     </p>
                     {order.transactionId && (
-                      <p>UPI reference: <strong>{order.transactionId}</strong></p>
+                      <p>UPI payment reference: <strong>{order.transactionId}</strong></p>
+                    )}
+                    {order.upiTransactionId && (
+                      <p>
+                        Customer UPI transaction ID / UTR (verify in bank app):{' '}
+                        <strong>{order.upiTransactionId}</strong>
+                      </p>
                     )}
                     <p>
                       Spreadsheet sync: <strong>

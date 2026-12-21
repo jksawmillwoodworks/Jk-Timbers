@@ -100,6 +100,7 @@ export default async function handler(req, res) {
         status: 'Processing',
         paymentMethod,
         paymentStatus: paymentMethod === 'upi' ? 'Pending verification' : 'Cash on delivery',
+        upiTransactionId: null,
         payment: paymentMethod === 'upi' ? `UPI QR (${reference})` : 'Cash on Delivery',
         items: catalog,
         subtotal,
@@ -129,9 +130,14 @@ export default async function handler(req, res) {
 
   if (req.method === 'PATCH') {
     try {
-      const { orderId, status } = req.body || {};
-      if (typeof orderId !== 'string' || !ORDER_STATUSES.includes(status)) {
+      const { orderId, status, upiTransactionId } = req.body || {};
+      if (typeof orderId !== 'string'
+        || (status !== undefined && !ORDER_STATUSES.includes(status))
+        || (upiTransactionId !== undefined && typeof upiTransactionId !== 'string')) {
         return res.status(400).json({ error: 'The order update is invalid.' });
+      }
+      if (status === undefined && upiTransactionId === undefined) {
+        return res.status(400).json({ error: 'Submit a payment transaction ID or valid order status.' });
       }
       const document = db.collection('orders').doc(orderId);
       const snapshot = await document.get();
@@ -140,15 +146,54 @@ export default async function handler(req, res) {
       }
 
       const order = snapshot.data();
-      const mayCancel = status === 'Cancelled'
-        && ['Processing', 'Packed'].includes(order.status);
-      const mayConfirmDelivery = status === 'Delivered' && order.status === 'Shipped';
-      if (!mayCancel && !mayConfirmDelivery) {
-        return res.status(400).json({ error: 'This order cannot be changed to that status.' });
+      const changes = {};
+      if (status !== undefined) {
+        const mayCancel = status === 'Cancelled'
+          && ['Processing', 'Packed'].includes(order.status);
+        const mayConfirmDelivery = status === 'Delivered' && order.status === 'Shipped';
+        if (!mayCancel && !mayConfirmDelivery) {
+          return res.status(400).json({ error: 'This order cannot be changed to that status.' });
+        }
+        changes.status = status;
       }
 
-      await document.update({ status });
-      const { order: updatedOrder } = await syncAndTrackOrder(document, { ...order, status });
+      if (upiTransactionId !== undefined) {
+        const normalizedId = upiTransactionId.trim().toUpperCase();
+        const containsControlCharacter = normalizedId.split('').some((character) => {
+          const code = character.charCodeAt(0);
+          return code < 32 || code === 127;
+        });
+        if (normalizedId.length < 6 || normalizedId.length > 100
+          || containsControlCharacter) {
+          return res.status(400).json({ error: 'Enter the UPI transaction ID shown by your payment app.' });
+        }
+        if (order.paymentMethod !== 'upi'
+          || !['Pending verification', 'Rejected'].includes(order.paymentStatus)
+          || order.status === 'Cancelled') {
+          return res.status(400).json({ error: 'This order cannot accept a UPI transaction ID.' });
+        }
+        if (normalizedId === order.transactionId) {
+          return res.status(400).json({
+            error: 'Enter the transaction ID from your UPI app, not the order payment reference.',
+          });
+        }
+        const duplicateTransactions = await db.collection('orders')
+          .where('upiTransactionId', '==', normalizedId)
+          .limit(1)
+          .get();
+        if (duplicateTransactions.docs.some((duplicate) => duplicate.id !== orderId)) {
+          return res.status(409).json({
+            error: 'This UPI transaction ID is already linked to another order. Contact the store if you need help.',
+          });
+        }
+
+        changes.upiTransactionId = normalizedId;
+        changes.upiTransactionIdSubmittedAt = new Date().toISOString();
+        if (order.paymentStatus === 'Rejected') changes.paymentStatus = 'Pending verification';
+      }
+
+      await document.update(changes);
+      const { order: updatedOrder } = await syncAndTrackOrder(document, { ...order, ...changes });
       return res.status(200).json({ order: updatedOrder });
     } catch (error) {
       return sendError(res, error);

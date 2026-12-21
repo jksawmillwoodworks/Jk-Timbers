@@ -11,6 +11,25 @@ const ORDER_HEADERS = [
   'Discount',
   'Total',
   'Payment Method',
+  'UPI Payment Reference',
+  'UPI Transaction ID',
+  'Payment Status',
+  'Order Status',
+];
+
+const LEGACY_ORDER_HEADERS = [
+  'index',
+  'Order ID',
+  'Order Number',
+  'Order Date',
+  'Customer Name',
+  'Customer Email',
+  'Delivery Address',
+  'Items',
+  'Subtotal',
+  'Discount',
+  'Total',
+  'Payment Method',
   'UPI Reference',
   'Payment Status',
   'Order Status',
@@ -66,9 +85,18 @@ function ensureHeaders(sheet) {
     return;
   }
   const headers = sheet.getRange(1, 1, 1, ORDER_HEADERS.length).getValues()[0];
-  if (ORDER_HEADERS.some((header, index) => headers[index] !== header)) {
-    throw new Error('The Orders tab headers do not match the expected order columns.');
+  if (ORDER_HEADERS.every((header, index) => headers[index] === header)) return;
+
+  const isLegacyLayout = LEGACY_ORDER_HEADERS.every((header, index) => (
+    headers[index] === header
+  ));
+  if (isLegacyLayout) {
+    sheet.insertColumnAfter(13);
+    sheet.getRange(1, 1, 1, ORDER_HEADERS.length).setValues([ORDER_HEADERS]);
+    return;
   }
+
+  throw new Error('The Orders tab headers do not match the expected order columns.');
 }
 
 function orderToRow(order) {
@@ -88,7 +116,8 @@ function orderToRow(order) {
     Number(order.discount) || 0,
     Number(order.total) || 0,
     safeCell(order.paymentMethod === 'upi' ? 'UPI' : 'Cash on Delivery'),
-    safeCell(order.transactionId),
+    safeCell(order.paymentReference),
+    safeCell(order.upiTransactionId),
     safeCell(order.paymentStatus),
     safeCell(order.status),
   ];

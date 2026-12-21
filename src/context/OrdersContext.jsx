@@ -72,6 +72,10 @@ export function OrdersProvider({ children }) {
     return order;
   }, []);
 
+  const submitUpiTransactionId = useCallback(
+    (id, upiTransactionId) => updateOrder(id, { upiTransactionId }),
+    [updateOrder]
+  );
   const cancelOrder = useCallback((id) => updateOrder(id, { status: 'Cancelled' }), [updateOrder]);
   const advanceStatus = useCallback((id) => updateOrder(id, { status: 'Delivered' }), [updateOrder]);
   const clearOrders = useCallback(() => setOrders([]), []);
@@ -83,11 +87,12 @@ export function OrdersProvider({ children }) {
       loading,
       error,
       placeOrder,
+      submitUpiTransactionId,
       advanceStatus,
       cancelOrder,
       clearOrders,
     }),
-    [orders, loading, error, placeOrder, advanceStatus, cancelOrder, clearOrders]
+    [orders, loading, error, placeOrder, submitUpiTransactionId, advanceStatus, cancelOrder, clearOrders]
   );
 
   return <OrdersContext.Provider value={value}>{children}</OrdersContext.Provider>;

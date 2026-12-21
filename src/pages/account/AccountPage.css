@@ -545,6 +545,35 @@
   color: var(--color-text-muted);
 }
 
+.order-card__payment-form {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-xs);
+  width: min(100%, 360px);
+  text-align: left;
+}
+
+.order-card__payment-form label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.order-card__payment-form input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.order-card__error {
+  color: var(--color-danger);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
 .order-card__actions {
   display: flex;
   align-items: center;

@@ -13,7 +13,8 @@ function getSheetOrder(orderId, order) {
     discount: order.discount,
     total: order.total,
     paymentMethod: order.paymentMethod,
-    transactionId: order.transactionId || '',
+    paymentReference: order.transactionId || '',
+    upiTransactionId: order.upiTransactionId || '',
     paymentStatus: order.paymentStatus,
     status: order.status,
   };

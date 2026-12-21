@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import Button from '../common/Button';
-import { STATUS_FLOW } from '../../context/OrdersContext';
+import { STATUS_FLOW, useOrders } from '../../context/OrdersContext';
 import { formatCurrency } from '../../utils/currency';
 
 function formatDate(iso) {
@@ -18,11 +18,49 @@ function formatDate(iso) {
 }
 
 function OrderCard({ order, onBuyAgain, onCancel, onMarkReceived }) {
+  const { submitUpiTransactionId } = useOrders();
   const [open, setOpen] = useState(false);
+  const [upiTransactionId, setUpiTransactionId] = useState(order.upiTransactionId || '');
+  const [isSubmittingTransaction, setIsSubmittingTransaction] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
+  const [invoiceError, setInvoiceError] = useState('');
+  const [isDownloadingInvoice, setIsDownloadingInvoice] = useState(false);
   const cancelled = order.status === 'Cancelled';
   const canCancel = order.status === 'Processing' || order.status === 'Packed';
   const canConfirm = order.status === 'Shipped';
   const stepIndex = STATUS_FLOW.indexOf(order.status);
+  const canSubmitTransaction = order.paymentMethod === 'upi'
+    && ['Pending verification', 'Rejected'].includes(order.paymentStatus)
+    && !cancelled;
+  const invoiceReady = order.paymentMethod === 'cod'
+    || Boolean(order.upiTransactionId)
+    || order.paymentStatus === 'Paid';
+
+  async function handleSubmitTransaction(event) {
+    event.preventDefault();
+    setPaymentError('');
+    setIsSubmittingTransaction(true);
+    try {
+      await submitUpiTransactionId(order.id, upiTransactionId.trim());
+    } catch (error) {
+      setPaymentError(error.message);
+    } finally {
+      setIsSubmittingTransaction(false);
+    }
+  }
+
+  async function handleDownloadInvoice() {
+    setInvoiceError('');
+    setIsDownloadingInvoice(true);
+    try {
+      const { downloadOrderInvoice } = await import('../../utils/invoice');
+      downloadOrderInvoice(order);
+    } catch (error) {
+      setInvoiceError(error.message);
+    } finally {
+      setIsDownloadingInvoice(false);
+    }
+  }
 
   return (
     <article className={`order-card${cancelled ? ' order-card--cancelled' : ''}`}>
@@ -116,13 +154,41 @@ function OrderCard({ order, onBuyAgain, onCancel, onMarkReceived }) {
             <dd>{formatCurrency(order.total)}</dd>
           </div>
         </dl>
-        {order.paymentUri && order.paymentStatus === 'Pending verification' && (
+        {order.paymentUri && canSubmitTransaction && (
           <div className="order-card__payment-qr">
-            <p>Scan to pay {formatCurrency(order.total)} by UPI.</p>
-            <QRCodeSVG value={order.paymentUri} size={180} level="M" />
-            <p>Transaction reference: <strong>{order.transactionId}</strong></p>
-            <small>Payment is marked complete after the store verifies it.</small>
+            {!order.upiTransactionId && (
+              <>
+                <p>Scan to pay {formatCurrency(order.total)} by UPI.</p>
+                <QRCodeSVG value={order.paymentUri} size={180} level="M" />
+              </>
+            )}
+            <p>Order payment reference: <strong>{order.transactionId}</strong></p>
+            {order.upiTransactionId && (
+              <p>Submitted UPI transaction ID / UTR: <strong>{order.upiTransactionId}</strong></p>
+            )}
+            <small>
+              Enter the transaction ID from your UPI app receipt. Payment remains pending until the store verifies it.
+            </small>
+            <form className="order-card__payment-form" onSubmit={handleSubmitTransaction}>
+              <label htmlFor={`upi-transaction-${order.id}`}>UPI transaction ID / UTR</label>
+              <input
+                id={`upi-transaction-${order.id}`}
+                value={upiTransactionId}
+                onChange={(event) => setUpiTransactionId(event.target.value)}
+                minLength={6}
+                maxLength={100}
+                autoComplete="off"
+                required
+              />
+              <Button type="submit" variant="dark" disabled={isSubmittingTransaction}>
+                {isSubmittingTransaction ? 'Submitting…' : 'Submit payment details'}
+              </Button>
+              {paymentError && <p className="order-card__error" role="alert">{paymentError}</p>}
+            </form>
           </div>
+        )}
+        {order.upiTransactionId && !canSubmitTransaction && (
+          <p>UPI transaction ID / UTR: <strong>{order.upiTransactionId}</strong></p>
         )}
         </>
       )}
@@ -130,6 +196,16 @@ function OrderCard({ order, onBuyAgain, onCancel, onMarkReceived }) {
       <footer className="order-card__actions">
         <span className="order-card__total-inline">Total {formatCurrency(order.total)}</span>
         <div className="order-card__buttons">
+          {invoiceReady && (
+            <Button
+              type="button"
+              variant="outline-dark"
+              onClick={handleDownloadInvoice}
+              disabled={isDownloadingInvoice}
+            >
+              {isDownloadingInvoice ? 'Preparing invoice…' : 'Download invoice'}
+            </Button>
+          )}
           {canConfirm && (
             <Button type="button" variant="primary-solid" onClick={onMarkReceived}>
               Mark as received
@@ -145,6 +221,7 @@ function OrderCard({ order, onBuyAgain, onCancel, onMarkReceived }) {
           )}
         </div>
       </footer>
+      {invoiceError && <p className="order-card__error" role="alert">{invoiceError}</p>}
     </article>
   );
 }
