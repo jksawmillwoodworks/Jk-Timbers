@@ -11,8 +11,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "set-admin": "node scripts/set-admin.mjs",
-    "postinstall": "patch-package"
+    "set-admin": "node scripts/set-admin.mjs"
   },
   "dependencies": {
     "firebase": "^13.5.1",
@@ -28,7 +27,11 @@
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^6.1.0",
     "oxlint": "^1.79.0",
-    "patch-package": "^8.0.1",
     "vite": "^8.2.2"
+  },
+  "overrides": {
+    "firebase-admin": {
+      "jwks-rsa": "3.2.2"
+    }
   }
 }
