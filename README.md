@@ -52,8 +52,10 @@ The Firebase Admin SDK is used only by server-side Vercel functions. Firestore r
 
 1. Import this project into Vercel and connect the repository.
 2. Use the Vite defaults: build command `npm run build`, output directory `dist`, and install command `npm install`. Vercel also deploys the Node API functions from `api/`.
-3. Add the four `VITE_FIREBASE_*` values and `FIREBASE_SERVICE_ACCOUNT_BASE64` in the Vercel project’s Environment Variables. The service-account variable must be available to server functions only.
-4. Redeploy after setting environment variables. Test customer signup/login, catalog loading, checkout, and the admin panel before sharing the URL.
+3. Use Node.js `24.x` for the Vercel project runtime; the repository pins this version for the API functions.
+4. The install `postinstall` applies the compatibility patch in `patches/` for the Firebase Admin JWKS dependency; keep lifecycle scripts enabled during deployment.
+5. Add the four `VITE_FIREBASE_*` values and `FIREBASE_SERVICE_ACCOUNT_BASE64` in the Vercel project's Environment Variables. The service-account variable must be available to server functions only.
+6. Redeploy after setting environment variables. Test customer signup/login, catalog loading, checkout, and the admin panel before sharing the URL.
 
 Vercel plan limits and permitted usage can change. Check the current plan terms and quotas for a commercial storefront before relying on a free plan. Firebase/Firestore quotas also apply.
 
