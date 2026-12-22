@@ -54,7 +54,7 @@ function OrderCard({ order, onBuyAgain, onCancel, onMarkReceived }) {
     setIsDownloadingInvoice(true);
     try {
       const { downloadOrderInvoice } = await import('../../utils/invoice');
-      downloadOrderInvoice(order);
+      await downloadOrderInvoice(order);
     } catch (error) {
       setInvoiceError(error.message);
     } finally {

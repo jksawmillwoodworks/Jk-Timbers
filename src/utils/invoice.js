@@ -14,6 +14,7 @@ const GREEN = [48, 91, 69];
 const LIGHT_GREEN = [237, 244, 239];
 const TEXT = [39, 49, 43];
 const MUTED = [102, 113, 106];
+const LOGO_PATH = '/jktraderswoodworks-logo.png';
 
 function invoiceAmount(value) {
   const amount = Number(value) || 0;
@@ -45,17 +46,44 @@ function drawTableHeading(document, y) {
   document.text('AMOUNT', PAGE_WIDTH - MARGIN - 4, y + 6.5, { align: 'right' });
 }
 
-function addInvoiceHeader(document, order) {
+async function loadStoreLogo() {
+  const response = await fetch(LOGO_PATH);
+  if (!response.ok) {
+    throw new Error('The store logo could not be loaded for the invoice.');
+  }
+
+  const blob = await response.blob();
+  const logo = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('The store logo could not be prepared for the invoice.'));
+    };
+    reader.onerror = () => reject(new Error('The store logo could not be prepared for the invoice.'));
+    reader.readAsDataURL(blob);
+  });
+  return logo;
+}
+
+function addWatermark(document, logo) {
+  document.saveGraphicsState();
+  document.setGState(document.GState({ opacity: 0.09 }));
+  document.addImage(logo, 'PNG', 67, 108, 76, 76);
+  document.restoreGraphicsState();
+}
+
+function addInvoiceHeader(document, order, logo) {
   document.setFillColor(...GREEN);
   document.rect(0, 0, PAGE_WIDTH, 39, 'F');
+  document.addImage(logo, 'PNG', MARGIN, 5, 28, 28);
   document.setTextColor(255, 255, 255);
   document.setFont('helvetica', 'bold');
-  document.setFontSize(16);
-  document.text(SELLER.name, MARGIN, 13);
+  document.setFontSize(13);
+  document.text(SELLER.name, 48, 13);
   document.setFont('helvetica', 'normal');
   document.setFontSize(8);
-  document.text(SELLER.address, MARGIN, 20);
-  document.text(`Phone: ${SELLER.phones}`, MARGIN, 26);
+  document.text(SELLER.address, 48, 20);
+  document.text(`Phone: ${SELLER.phones}`, 48, 26);
 
   document.setFont('helvetica', 'bold');
   document.setFontSize(12);
@@ -86,13 +114,15 @@ function addFooter(document) {
   }
 }
 
-export function createInvoiceDocument(order) {
+export async function createInvoiceDocument(order) {
   if (!order || !order.number || !Array.isArray(order.items) || order.items.length === 0) {
     throw new Error('Order details are incomplete; the invoice could not be created.');
   }
 
+  const logo = await loadStoreLogo();
   const document = new jsPDF({ unit: 'mm', format: 'a4' });
-  addInvoiceHeader(document, order);
+  addWatermark(document, logo);
+  addInvoiceHeader(document, order, logo);
   document.setTextColor(...TEXT);
 
   document.setFont('helvetica', 'bold');
@@ -148,6 +178,7 @@ export function createInvoiceDocument(order) {
     const rowHeight = Math.max(10, descriptionLines.length * 4 + 4);
     if (y + rowHeight > PAGE_HEIGHT - 57) {
       document.addPage();
+      addWatermark(document, logo);
       y = 22;
       drawTableHeading(document, y);
       y += 14;
@@ -226,8 +257,8 @@ export function createInvoiceDocument(order) {
   return document;
 }
 
-export function downloadOrderInvoice(order) {
-  const document = createInvoiceDocument(order);
+export async function downloadOrderInvoice(order) {
+  const document = await createInvoiceDocument(order);
   const filename = `JK-Traders-Invoice-${String(order.number).replace(/[^a-zA-Z0-9-]/g, '')}.pdf`;
   document.save(filename);
 }

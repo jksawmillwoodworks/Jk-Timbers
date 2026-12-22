@@ -81,7 +81,7 @@ function Checkout() {
     setIsDownloadingInvoice(true);
     try {
       const { downloadOrderInvoice } = await import('../utils/invoice');
-      downloadOrderInvoice(placedOrder);
+      await downloadOrderInvoice(placedOrder);
       setInvoiceDownloaded(true);
     } catch (error) {
       setInvoiceError(error.message);
