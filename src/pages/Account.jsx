@@ -12,7 +12,16 @@ function Account() {
   const { count: wishlistCount } = useWishlist();
   const navigate = useNavigate();
 
-  if (!authReady) return null;
+  if (!authReady) {
+    return (
+      <section className="account-section container">
+        <div className="account-loading" role="status" aria-live="polite">
+          <h1>Loading your account</h1>
+          <p>We’re checking your sign-in. Your profile will appear shortly.</p>
+        </div>
+      </section>
+    );
+  }
   if (!isAuthenticated) return <Navigate to="/login" replace />;
 
   const fullName =
