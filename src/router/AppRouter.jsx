@@ -11,7 +11,7 @@ import BlogDetail from '../pages/BlogDetail';
 import Contact from '../pages/Contact';
 import Cart from '../pages/Cart';
 import Checkout from '../pages/Checkout';
-import Account from '../pages/Account';
+import Account, { AccountRouteError } from '../pages/Account';
 import AccountProfile from '../pages/account/Profile';
 import AccountOrders from '../pages/account/Orders';
 import AccountAddress from '../pages/account/Address';
@@ -48,6 +48,7 @@ const router = createBrowserRouter([
       {
         path: 'account',
         element: <Account />,
+        errorElement: <AccountRouteError />,
         children: [
           { index: true, element: <Navigate to="/account/profile" replace /> },
           { path: 'profile', element: <AccountProfile /> },

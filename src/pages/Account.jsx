@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Outlet, useNavigate, useRouteError } from 'react-router-dom';
 import AccountSidebar from '../components/account/AccountSidebar';
 import { useAuth } from '../context/AuthContext';
 import { useOrders } from '../context/OrdersContext';
@@ -51,3 +51,18 @@ function Account() {
 }
 
 export default Account;
+
+export function AccountRouteError() {
+  const error = useRouteError();
+  console.error('Account page failed to render:', error);
+
+  return (
+    <section className="account-section container">
+      <div className="account-loading" role="alert">
+        <h1>We couldn’t load your account</h1>
+        <p>Please refresh the page. If the problem continues, sign out and sign in again.</p>
+        <Link to="/shop">Continue shopping</Link>
+      </div>
+    </section>
+  );
+}
