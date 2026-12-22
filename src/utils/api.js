@@ -15,7 +15,7 @@ export async function apiRequest(path, options = {}) {
   try {
     result = await response.json();
   } catch {
-    throw new Error('The server returned an invalid response. Check that the Vercel API functions are deployed.');
+    throw new Error('The server returned a non-JSON response. Restart the local dev server or check the Vercel API deployment.');
   }
   if (!response.ok) {
     throw new Error(result.error || `Request failed (${response.status})`);

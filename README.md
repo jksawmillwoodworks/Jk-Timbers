@@ -7,11 +7,11 @@ A React + Vite storefront using the existing furniture theme, with Firebase Auth
 - React 19, Vite, React Router, plain CSS
 - Firebase Authentication (Google sign-in only) and Firestore
 - Vercel serverless functions in `api/` for catalog, order, and admin operations
-- `npm run dev` — Vite frontend
+- `npm run dev` — Vite frontend and local middleware for the Vercel API functions
 - `npm run build` — production frontend build
 - `npm run lint` — Oxlint
 
-`npm run dev` serves only the frontend. To exercise Firebase-backed API calls locally, link the project with Vercel CLI, pull the required environment variables, and run `vercel dev`.
+The local Vite server runs the API handlers in `api/` as well as the frontend, so checkout does not return the frontend JavaScript for `/api/orders`. Keep `.env.local` configured with the server-only Firebase and Sheets variables. Local checkout uses the configured Firebase project and can create real Firestore orders or write to the configured Sheet; use a test account and test order when validating it.
 
 The Firebase Admin SDK is used only by server-side Vercel functions. Firestore rules deny direct browser access. Do not expose service-account credentials or put them in a `VITE_` variable.
 
@@ -71,7 +71,7 @@ Vercel plan limits and permitted usage can change. Check the current plan terms 
   1. Open the target spreadsheet, go to **Extensions → Apps Script**, and paste [`scripts/google-sheets/Code.gs`](./scripts/google-sheets/Code.gs) into the script editor.
   2. In Apps Script **Project Settings → Script Properties**, add `WEBHOOK_SECRET` with a long random value. Use the same value for `GOOGLE_SHEETS_WEBHOOK_SECRET` in Vercel; do not put it in a `VITE_` variable or commit it.
   3. Deploy the script as a **Web app**, execute as yourself, and set access to **Anyone** so the Vercel server can reach it. The script checks the shared secret before writing. Copy the deployed URL ending in `/exec`.
-  4. Set `GOOGLE_SHEETS_WEB_APP_URL` and `GOOGLE_SHEETS_WEBHOOK_SECRET` in Vercel's server environment variables, then redeploy. Add the same variables to `.env.local` only if you need local API testing with `vercel dev`.
+  4. Set `GOOGLE_SHEETS_WEB_APP_URL` and `GOOGLE_SHEETS_WEBHOOK_SECRET` in Vercel's server environment variables, then redeploy. For local API testing, add the same server-only variables to `.env.local`.
   5. The script uses the `Orders` tab and expected headers: `index`, `Order ID`, `Order Number`, `Order Date`, `Customer Name`, `Customer Email`, `Delivery Address`, `Items`, `Subtotal`, `Discount`, `Total`, `Payment Method`, `UPI Payment Reference`, `UPI Transaction ID`, `Payment Status`, and `Order Status`. It creates these headers if the tab is empty and adds the new transaction-ID column when it sees the previous header layout. Each Firestore order ID updates its existing row on retries, avoiding duplicate rows.
 - No email receipt or automatic payment verification service is configured.
 
