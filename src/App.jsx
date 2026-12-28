@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/react';
 import AppRouter from './router/AppRouter';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
@@ -15,6 +16,7 @@ function App() {
           <WishlistProvider>
             <CartProvider>
               <AppRouter />
+              <Analytics />
             </CartProvider>
           </WishlistProvider>
         </ProductsProvider>
